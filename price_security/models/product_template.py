@@ -23,7 +23,11 @@ LIST_COST_FIELDS = (
 
 
 class ProductTemplate(models.Model):
-    _inherit = "product.template"
+    _name = "product.template"
+    _inherit = ["product.template", "price.security.cost.mixin"]
+
+    def _price_security_cost_fields(self):
+        return super()._price_security_cost_fields() + LIST_COST_FIELDS
 
     can_modify_prices = fields.Boolean(
         help="If checked all users can modify the " "price of this product in a sale order or invoice.",

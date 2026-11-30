@@ -47,6 +47,10 @@ For users with price restriction, it restricts:
 * on invoice lines: change unit price and set limits on discount (limits configured on user)
 * on product: change price
 
+It also keeps the margin and the purchase price out of the paths a client reads them
+from (read, search_read, grouping and export), on sales orders, their lines and the
+sales analysis. The server still reads them, so the margin keeps being computed.
+
 .. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas
    :alt: Try me on Runbot
    :target: http://runbot.adhoc.com.ar/
