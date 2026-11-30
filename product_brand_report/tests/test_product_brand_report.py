@@ -108,3 +108,10 @@ class TestProductBrandReport(AccountTestInvoicingCommon):
             self._set_show_brand(show_brand)
             doc = self._render_portal()
             self._check_table(doc, "//table[@id='sales_order_table']", show_brand)
+            # small screens show each line as a block, without the table
+            brands = doc.xpath(
+                "//div[contains(concat(' ', @class, ' '), ' d-lg-none ')]//span[@name='span_product_brand']"
+            )
+            self.assertEqual(len(brands), 1 if show_brand else 0)
+            if show_brand:
+                self.assertIn("Brand Test", brands[0].text_content())
