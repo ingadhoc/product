@@ -19,7 +19,10 @@ LIST_COST_FIELDS = (
 
 
 class ProductProduct(models.Model):
-    _inherit = "product.product"
+    _name = "product.product"
+    _inherit = ["product.product", "price.security.cost.mixin"]
+
+    _price_security_cost_fields = LIST_COST_FIELDS
 
     @api.model
     def _get_view_cache_key(self, view_id=None, view_type="form", **options):
