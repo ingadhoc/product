@@ -120,7 +120,7 @@ msgstr "Ajustes de configuración"
 #. module: product_brand_report
 #: model:ir.model.fields,field_description:product_brand_report.field_res_config_settings__display_name
 msgid "Display Name"
-msgstr "Mostrar nombre"
+msgstr "Nombre para mostrar"
 
 #. module: product_brand_report
 #: model:ir.model.fields,field_description:product_brand_report.field_res_config_settings__id
