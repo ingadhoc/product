@@ -178,6 +178,12 @@ msgstr ""
 "relación con otros modelos."
 
 #. module: product_ux
+#: model:ir.model.fields,field_description:product_ux.field_res_config_settings__product_code_first_in_dropdown
+#: model_terms:ir.ui.view,arch_db:product_ux.res_config_settings_view_form
+msgid "Internal Reference First"
+msgstr "Referencia interna primero"
+
+#. module: product_ux
 #: model:ir.model.fields,field_description:product_ux.field_product_product__pricelist_id
 #: model:ir.model.fields,field_description:product_ux.field_product_template__pricelist_id
 msgid "Pricelist"
@@ -307,6 +313,16 @@ msgstr ""
 "Al elegir un producto en una línea de venta o de compra, también lo "
 "encuentra por los campos que elija. No cambia el cuadro Buscar... de las "
 "listas de productos."
+
+#. module: product_ux
+#: model_terms:ir.ui.view,arch_db:product_ux.res_config_settings_view_form
+msgid ""
+"When picking a product, show the internal reference before the name, in "
+"grey, instead of after it. With long names, the reference stays visible."
+msgstr ""
+"Al elegir un producto, muestra la referencia interna antes del nombre, en "
+"gris, en lugar de después. Con nombres largos, la referencia sigue a la "
+"vista."
 
 #. module: product_ux
 #: model_terms:ir.ui.view,arch_db:product_ux.product_template_only_form_view

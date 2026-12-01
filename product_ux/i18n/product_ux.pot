@@ -165,6 +165,12 @@ msgid ""
 msgstr ""
 
 #. module: product_ux
+#: model:ir.model.fields,field_description:product_ux.field_res_config_settings__product_code_first_in_dropdown
+#: model_terms:ir.ui.view,arch_db:product_ux.res_config_settings_view_form
+msgid "Internal Reference First"
+msgstr ""
+
+#. module: product_ux
 #: model:ir.model.fields,field_description:product_ux.field_product_product__pricelist_id
 #: model:ir.model.fields,field_description:product_ux.field_product_template__pricelist_id
 msgid "Pricelist"
@@ -287,6 +293,13 @@ msgid ""
 "When picking a product in a sales or purchase line, also find it by the "
 "fields you choose. It does not change the Search... box of the product "
 "lists."
+msgstr ""
+
+#. module: product_ux
+#: model_terms:ir.ui.view,arch_db:product_ux.res_config_settings_view_form
+msgid ""
+"When picking a product, show the internal reference before the name, in "
+"grey, instead of after it. With long names, the reference stays visible."
 msgstr ""
 
 #. module: product_ux
