@@ -19,13 +19,7 @@
 ##############################################################################
 {
     "name": "Product Catalog Tree",
-<<<<<<< 1e6ac340adb8640433116373ce957abf765fefea
     "version": "20.0.1.0.0",
-||||||| 9e7ea9026fe1ceb2aa764b47955c7e1c409720c3
-    "version": "19.0.1.4.0",
-=======
-    "version": "19.0.1.5.0",
->>>>>>> 8a71d8ba190c35c4d3b1adfb82baa08c74648bda
     "category": "Products",
     "sequence": 14,
     "summary": "",
