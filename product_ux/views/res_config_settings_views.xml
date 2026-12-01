@@ -29,6 +29,10 @@
                             </div>
                         </div>
                     </setting>
+                    <setting id="product_code_first_setting" string="Internal Reference First"
+                             help="When picking a product, show the internal reference before the name, in grey, instead of after it. With long names, the reference stays visible.">
+                        <field name="product_code_first_in_dropdown"/>
+                    </setting>
                 </block>
             </xpath>
         </field>

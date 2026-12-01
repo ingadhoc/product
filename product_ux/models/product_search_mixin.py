@@ -2,6 +2,7 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
+import re
 from ast import literal_eval
 
 from odoo import api, models
@@ -16,6 +17,11 @@ MAX_FIELDS = 3
 NATIVE_PATHS = ("name", "default_code")
 PARAM_ENABLED = "product_ux.extend_search_fields"
 PARAM_FIELDS = "product_ux.search_fields"
+PARAM_CODE_FIRST = "product_ux.code_first_in_dropdown"
+# "[code] name", once per vendor code when the vendor has several
+CODE_PREFIX = re.compile(r"(^|, )\[([^\]]+)\] ")
+# an em space: 1em, between the space of 18 and the tab of 19, which is 2em
+CODE_GAP = "\u2003"
 
 
 def parse_paths(value):
@@ -88,3 +94,19 @@ class ProductSearchMixin(models.AbstractModel):
         full_domain = Domain.AND([Domain(domain or Domain.TRUE), extra, Domain("id", "not in", ids)])
         records = self.browse(self._search(full_domain, limit=limit and limit - len(ids)))
         return results + [(record.id, record.display_name) for record in records]
+
+    @api.model
+    def _code_first_in_dropdown(self, results):
+        """Show the code before the name in the dropdown, in grey as Odoo 19 does, instead of after it."""
+        params = self.env["ir.config_parameter"].sudo()
+        if not str2bool(params.get_param(PARAM_CODE_FIRST), default=False):
+            return results
+        # built from the plain name, so the vendor code rule of purchases still applies;
+        # the client renders --text-- in grey
+        for result in results:
+            name = result.get("display_name")
+            if "__formatted_display_name" in result and isinstance(name, str):
+                result["__formatted_display_name"] = CODE_PREFIX.sub(
+                    lambda match: f"{match[1]}--{match[2]}--{CODE_GAP}", name
+                )
+        return results
