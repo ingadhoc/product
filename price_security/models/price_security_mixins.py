@@ -57,13 +57,36 @@ class PriceSecurityCostMixin(models.AbstractModel):
 
     @api.model
     def _read_group(self, domain, groupby=(), aggregates=(), having=(), offset=0, limit=None, order=None):
-        if self._price_security_hides_cost():
-            self._price_security_check_domain(domain)
-            self._price_security_check_domain(having)
-            self._price_security_check_specs(groupby)
-            self._price_security_check_specs(aggregates)
-            self._price_security_check_order(order)
-        return super()._read_group(domain, groupby, aggregates, having, offset, limit, order)
+        if not self._price_security_hides_cost():
+            return super()._read_group(domain, groupby, aggregates, having, offset, limit, order)
+        self._price_security_check_domain(domain)
+        self._price_security_check_domain(having)
+        self._price_security_check_specs(groupby)
+        self._price_security_check_order(order)
+
+        # A grouped list asks for the total of every numeric field it loaded,
+        # hidden columns included, so refusing the aggregate would break the
+        # view for the very user this protects. The total comes back empty
+        # instead; the refusal stays on the domain, the groupby, the having and
+        # the order, which are the ones that give the value away.
+        aggregates = tuple(aggregates)
+        blanked = [i for i, spec in enumerate(aggregates) if self._price_security_cost_hit(spec)]
+        if not blanked:
+            return super()._read_group(domain, groupby, aggregates, having, offset, limit, order)
+        kept = tuple(spec for i, spec in enumerate(aggregates) if i not in set(blanked))
+        empty = {i: self._read_group_empty_value(aggregates[i]) for i in blanked}
+        if not kept and not groupby:
+            # nothing left to ask: the ORM cannot build a query without a
+            # groupby nor an aggregate, and the answer is the empty row
+            return [tuple(empty[i] for i in sorted(blanked))]
+        groups = super()._read_group(domain, groupby, kept, having, offset, limit, order)
+        result = []
+        for group in groups:
+            values = list(group[len(groupby) :])
+            for i in sorted(blanked):
+                values.insert(i, empty[i])
+            result.append(tuple(group[: len(groupby)]) + tuple(values))
+        return result
 
     @api.model
     def _price_security_check_specs(self, specs):
@@ -83,8 +106,9 @@ class PriceSecurityCostMixin(models.AbstractModel):
                 self._price_security_check_path(term.split()[0])
 
     @api.model
-    def _price_security_check_path(self, spec, separator="."):
-        """Check a field expression hop by hop, on the model each hop belongs to.
+    def _price_security_cost_hit(self, spec, separator="."):
+        """Walk a field expression hop by hop and return the model and the name
+        of the cost field it lands on, or None.
 
         A cost field is as readable at the end of a walk as it is locally:
         "product_id.standard_price" in a domain, "product_variant_ids/standard_price"
@@ -95,14 +119,22 @@ class PriceSecurityCostMixin(models.AbstractModel):
         for field_name in str(spec).split(separator):
             field_name = field_name.split(":")[0]
             if field_name in getattr(model, "_price_security_cost_fields", ()):
-                raise AccessError(
-                    self.env._(
-                        'You do not have enough rights to access the field "%(field)s" on %(document_model)s.',
-                        field=field_name,
-                        document_model=model._name,
-                    )
-                )
+                return model, field_name
             field = model._fields.get(field_name)
             if field is None or not field.comodel_name:
-                break
+                return None
             model = self.env[field.comodel_name]
+        return None
+
+    @api.model
+    def _price_security_check_path(self, spec, separator="."):
+        hit = self._price_security_cost_hit(spec, separator)
+        if hit:
+            model, field_name = hit
+            raise AccessError(
+                self.env._(
+                    'You do not have enough rights to access the field "%(field)s" on %(document_model)s.',
+                    field=field_name,
+                    document_model=model._name,
+                )
+            )

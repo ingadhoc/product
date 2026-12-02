@@ -31,8 +31,28 @@ class TestMarginReadability(TransactionCase):
         self.assertFalse(self.order.with_user(self.restricted_user).read(["margin"])[0]["margin"])
 
     def test_grouping_by_the_margin_is_denied(self):
+        """The group key is the value itself"""
         with self.assertRaises(AccessError):
-            self.env["sale.order.line"].with_user(self.restricted_user)._read_group([], [], ["margin:sum"])
+            self.env["sale.order.line"].with_user(self.restricted_user)._read_group([], ["margin"], ["__count"])
+
+    def test_the_grouped_list_opens(self):
+        """The grouped list asks for the total of every numeric field it loaded,
+        and the hidden margin columns are loaded all the same, so `margin:sum`
+        arrives with the rest: refusing it broke the list for the very user this
+        protects"""
+        groups = (
+            self.env["sale.order.line"]
+            .with_user(self.restricted_user)
+            .formatted_read_group(
+                [("order_id", "=", self.order.id)],
+                ["order_id"],
+                ["__count", "price_subtotal:sum", "margin:sum", "purchase_price:sum"],
+            )
+        )
+        self.assertEqual(groups[0]["__count"], 1)
+        self.assertEqual(groups[0]["price_subtotal:sum"], 150.0)
+        self.assertFalse(groups[0]["margin:sum"])
+        self.assertFalse(groups[0]["purchase_price:sum"])
 
     def test_the_margin_is_still_computed(self):
         """The ORM reads it back while creating the line, so it cannot be denied there"""
