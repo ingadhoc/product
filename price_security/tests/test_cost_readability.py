@@ -39,8 +39,19 @@ class TestCostReadability(TransactionCase):
             self._as_user("product.product").search([], order="standard_price desc")
 
     def test_grouping_by_the_cost_is_denied(self):
+        """The group key is the value itself"""
         with self.assertRaises(AccessError):
-            self._as_user("product.product")._read_group([], [], ["standard_price:sum"])
+            self._as_user("product.product")._read_group([], ["standard_price"], ["__count"])
+
+    def test_totalling_the_cost_comes_back_empty(self):
+        """A grouped list asks for the total of every numeric field it loaded,
+        hidden columns included: the total comes back empty instead of refused,
+        or the view breaks for the restricted user"""
+        rows = self._as_user("product.product")._read_group(
+            [("id", "=", self.product.id)], [], ["list_price:sum", "standard_price:sum"]
+        )
+        self.assertEqual(rows[0][0], 150.0)
+        self.assertFalse(rows[0][1])
 
     def test_having_on_an_aggregate_of_the_cost_is_denied(self):
         """The aggregate suffix is not part of the field name, and `having` gives
