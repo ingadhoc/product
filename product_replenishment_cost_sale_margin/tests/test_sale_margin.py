@@ -64,6 +64,27 @@ class TestSaleMargin(TransactionCase):
         self.assertEqual(order.order_line.purchase_price, 100.0)
         self.assertEqual(other.order_line.purchase_price, 80.0, "Without replenishment cost, the standard cost")
 
+    def test_new_product_on_confirmed_line_takes_its_cost(self):
+        currency = self.env.company.currency_id
+        order = self._create_order(
+            {"replenishment_base_cost": 100.0, "replenishment_base_cost_currency_id": currency.id}
+        )
+        self._confirm(order)
+        line = order.order_line
+        other = self.env["product.product"].create(
+            {"name": "Other", "replenishment_base_cost": 300.0, "replenishment_base_cost_currency_id": currency.id}
+        )
+
+        # In the form: the line is a new record whose origin has the previous product
+        edited = line.new({"product_id": other.id}, origin=line)
+        edited._compute_purchase_price_replenishment()
+        self.assertEqual(edited.purchase_price, 300.0)
+
+        # Outside the form (code, import, RPC); with stock moves Odoo does not let the product change
+        if line.product_updatable:
+            line.product_id = other
+            self.assertEqual(line.purchase_price, 300.0)
+
     def test_cost_keeps_the_standard_triggers(self):
         line_model = self.env["sale.order.line"]
         depends = self.registry.field_depends[line_model._fields["purchase_price"]]

@@ -18,10 +18,28 @@ class SaleOrderLine(models.Model):
 
     @api.depends(_purchase_price_depends)
     def _compute_purchase_price_replenishment(self):
+        # In the form, a confirmed line with a new product or unit needs the cost of the new one
+        changed = self.filtered(
+            lambda l: l.state == "sale"
+            and l._origin
+            and (l.product_id != l._origin.product_id or l.product_uom_id != l._origin.product_uom_id)
+        )
         # Confirmed lines keep their replenishment cost; the rest follow the standard computation
-        kept = self.filtered(lambda l: l.state == "sale" and l.purchase_price and l.product_id.replenishment_cost)
+        kept = (
+            self.filtered(lambda l: l.state == "sale" and l.purchase_price and l.product_id.replenishment_cost)
+            - changed
+        )
         # Replenishment cost is applied inside the chain, so overrides above this module keep the last word
         (self - kept)._compute_purchase_price()
+        # sale_stock_margin answers itself for lines with valued moves, without reaching the chain below
+        changed._set_replenishment_cost()
+
+    def write(self, vals):
+        res = super().write(vals)
+        if "purchase_price" not in vals and {"product_id", "product_uom_id"} & set(vals):
+            # Outside the form there is no _origin: take the cost of the new product or unit here
+            self.filtered(lambda l: l.state == "sale")._set_replenishment_cost()
+        return res
 
     def _compute_purchase_price(self):
         super()._compute_purchase_price()
