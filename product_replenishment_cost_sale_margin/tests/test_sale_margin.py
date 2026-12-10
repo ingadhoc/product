@@ -85,6 +85,20 @@ class TestSaleMargin(TransactionCase):
             line.product_id = other
             self.assertEqual(line.purchase_price, 300.0)
 
+    def test_same_product_written_again_keeps_the_cost(self):
+        order = self._create_order(
+            {
+                "replenishment_base_cost": 100.0,
+                "replenishment_base_cost_currency_id": self.env.company.currency_id.id,
+            }
+        )
+        self._confirm(order)
+        line = order.order_line
+        line.product_id.replenishment_base_cost = 150.0
+        # e.g. an import that writes the same values again
+        line.write({"product_id": line.product_id.id, "product_uom_id": line.product_uom_id.id})
+        self.assertEqual(line.purchase_price, 100.0)
+
     def test_cost_keeps_the_standard_triggers(self):
         line_model = self.env["sale.order.line"]
         depends = self.registry.field_depends[line_model._fields["purchase_price"]]

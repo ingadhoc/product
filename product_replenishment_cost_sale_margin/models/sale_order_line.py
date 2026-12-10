@@ -35,10 +35,18 @@ class SaleOrderLine(models.Model):
         changed._set_replenishment_cost()
 
     def write(self, vals):
+        changed = self.browse()
+        if "purchase_price" not in vals:
+            changed = self.filtered(
+                lambda l: l.state == "sale"
+                and (
+                    ("product_id" in vals and l.product_id.id != vals["product_id"])
+                    or ("product_uom_id" in vals and l.product_uom_id.id != vals["product_uom_id"])
+                )
+            )
         res = super().write(vals)
-        if "purchase_price" not in vals and {"product_id", "product_uom_id"} & set(vals):
-            # Outside the form there is no _origin: take the cost of the new product or unit here
-            self.filtered(lambda l: l.state == "sale")._set_replenishment_cost()
+        # Outside the form there is no _origin: take the cost of the new product or unit here
+        changed._set_replenishment_cost()
         return res
 
     def _compute_purchase_price(self):
