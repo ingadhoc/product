@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="export_pricelist_item_price_update" model="ir.exports">
+        <field name="name">Actualización masiva de precios</field>
+        <field name="resource">product.pricelist.item</field>
+        <field name="import_compat" eval="True"/>
+        <!-- the export dialog adds the external ID itself on import-compatible exports -->
+        <field name="export_fields" eval="[Command.clear()] + [Command.create({'name': name}) for name in [
+            'applied_description',
+            'min_quantity',
+            'compute_price',
+            'fixed_price',
+            'percent_price',
+            'date_start',
+            'date_end',
+        ]]"/>
+    </record>
+
+</odoo>
