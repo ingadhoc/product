@@ -11,7 +11,8 @@ class SaleOrder(models.Model):
     _name = "sale.order"
     _inherit = ["sale.order", "price.security.cost.mixin"]
 
-    _price_security_cost_fields = MARGIN_FIELDS
+    def _price_security_cost_fields(self):
+        return super()._price_security_cost_fields() + MARGIN_FIELDS
 
     @api.model
     def _get_view(self, view_id=None, view_type="form", **options):

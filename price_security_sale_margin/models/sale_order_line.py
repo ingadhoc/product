@@ -5,11 +5,12 @@ from odoo import api, models
 from .sale_order import MARGIN_FIELDS
 
 
-class SaleOrder(models.Model):
+class SaleOrderLine(models.Model):
     _name = "sale.order.line"
     _inherit = ["sale.order.line", "price.security.cost.mixin"]
 
-    _price_security_cost_fields = MARGIN_FIELDS
+    def _price_security_cost_fields(self):
+        return super()._price_security_cost_fields() + MARGIN_FIELDS
 
     @api.model
     def _get_view_cache_key(self, view_id=None, view_type="form", **options):

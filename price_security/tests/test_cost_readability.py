@@ -26,9 +26,10 @@ class TestCostReadability(TransactionCase):
         return self.env[model].with_user(self.restricted_user)
 
     def test_reading_the_cost_returns_nothing(self):
-        """read, search_read and web_read: the path the AI agent and the API use"""
-        values = self._as_user("product.product").browse(self.product.id).read(["standard_price"])
-        self.assertFalse(values[0]["standard_price"])
+        """read and search_read: the path the AI agent and the API use"""
+        product = self._as_user("product.product")
+        self.assertFalse(product.browse(self.product.id).read(["standard_price"])[0]["standard_price"])
+        self.assertFalse(product.search_read([("id", "=", self.product.id)], ["standard_price"])[0]["standard_price"])
 
     def test_searching_by_the_cost_is_denied(self):
         with self.assertRaises(AccessError):
@@ -44,9 +45,7 @@ class TestCostReadability(TransactionCase):
             self._as_user("product.product")._read_group([], ["standard_price"], ["__count"])
 
     def test_totalling_the_cost_comes_back_empty(self):
-        """A grouped list asks for the total of every numeric field it loaded,
-        hidden columns included: the total comes back empty instead of refused,
-        or the view breaks for the restricted user"""
+        """The grouped list asks for the total of the columns it hid, so it comes back empty"""
         rows = self._as_user("product.product")._read_group(
             [("id", "=", self.product.id)], [], ["list_price:sum", "standard_price:sum"]
         )
@@ -71,6 +70,13 @@ class TestCostReadability(TransactionCase):
     def test_searching_by_the_cost_through_a_relation_is_denied(self):
         with self.assertRaises(AccessError):
             self._as_user("product.template").search_count([("product_variant_ids.standard_price", ">", 0)])
+
+    def test_searching_by_the_cost_through_any_is_denied(self):
+        """`any` is the same query as the dotted path, so it cannot be the way around it"""
+        with self.assertRaises(AccessError):
+            self._as_user("product.template").search_count(
+                [("product_variant_ids", "any", [("standard_price", ">", 0)])]
+            )
 
     def test_the_sale_price_is_still_readable(self):
         values = self._as_user("product.product").browse(self.product.id).read(["list_price"])
