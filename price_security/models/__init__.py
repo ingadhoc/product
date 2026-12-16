@@ -6,6 +6,7 @@ from . import account_move
 from . import account_move_line
 from . import account_payment_term
 from . import discount_restriction
+from . import price_security_mixins
 from . import product_pricelist
 from . import product_product
 from . import product_template

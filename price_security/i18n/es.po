@@ -176,6 +176,11 @@ msgid "Payment terms that a user with restrictions can select"
 msgstr ""
 
 #. module: price_security
+#: model:ir.model,name:price_security.model_price_security_cost_mixin
+msgid "Price Security Cost Fields"
+msgstr "Campos de costo de restricción de precios"
+
+#. module: price_security
 #: model:ir.model,name:price_security.model_product_pricelist
 #: model:ir.model.fields,field_description:price_security.field_res_users_discount_restriction__pricelist_id
 msgid "Pricelist"
@@ -288,6 +293,16 @@ msgstr ""
 #: code:addons/price_security/models/res_users.py:0
 msgid "You can not give any discount greater than pricelist discounts"
 msgstr ""
+
+#. module: price_security
+#. odoo-python
+#: code:addons/price_security/models/price_security_mixins.py:0
+msgid ""
+"You do not have enough rights to access the field \"%(field)s\" on "
+"%(document_model)s."
+msgstr ""
+"No cuenta con los permisos necesarios para acceder al campo \"%(field)s\" en "
+"%(document_model)s."
 
 #. module: price_security
 #. odoo-python
