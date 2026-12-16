@@ -60,8 +60,12 @@ value) on the product and stock report lists, the value on the quant lists, and 
 valuation fields on the lot form. The secondary currency counterparts added by
 stock_currency_valuation are hidden too when that module is installed.
 
-Note that this is interface level security: the fields are hidden from the views, but
-the data can still be reached through exports, filters or groupings.
+The cost is also kept out of the paths a client reads it from: it comes back empty on
+read, search_read and web_read, and filtering, sorting, grouping or exporting by it is
+refused. The server still reads it, so the valuation and the margin keep working.
+
+Note that the rest is interface level security: any other field hidden from a view can
+still be reached through exports, filters or groupings.
 
 .. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas
    :alt: Try me on Runbot

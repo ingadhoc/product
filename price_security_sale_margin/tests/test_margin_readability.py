@@ -36,10 +36,8 @@ class TestMarginReadability(TransactionCase):
             self.env["sale.order.line"].with_user(self.restricted_user)._read_group([], ["margin"], ["__count"])
 
     def test_the_grouped_list_opens(self):
-        """The grouped list asks for the total of every numeric field it loaded,
-        and the hidden margin columns are loaded all the same, so `margin:sum`
-        arrives with the rest: refusing it broke the list for the very user this
-        protects"""
+        """The hidden margin columns are loaded all the same, so `margin:sum` arrives
+        with the rest: refusing it broke the list for the very user this protects"""
         groups = (
             self.env["sale.order.line"]
             .with_user(self.restricted_user)
