@@ -103,3 +103,35 @@ class TestProductPriceTaxesIncluded(TransactionCase):
             pricelist._get_product_price(self.product, 1.0),
             pricelist._get_products_price(self.product, 1.0)[self.product.id],
         )
+
+    def test_pricelist_based_on_another_pricelist_adds_the_taxes_only_once(self):
+        """The base pricelist price comes without taxes: they are applied once, on the final price."""
+        based_pricelist = (
+            self.env["product.pricelist"]
+            .create(
+                {
+                    "name": "Taxes Included Based Pricelist",
+                    "currency_id": self.company.currency_id.id,
+                    "item_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "applied_on": "1_product",
+                                "product_tmpl_id": self.template.id,
+                                "base": "pricelist",
+                                "base_pricelist_id": self.pricelist.id,
+                                "compute_price": "markup",
+                                "price_discount": -100.0,
+                                "price_surcharge": 10.0,
+                            },
+                        )
+                    ],
+                }
+            )
+            .with_context(taxes_included=True)
+        )
+
+        # (100 * 2 + 10) * 1.21
+        self.assertAlmostEqual(based_pricelist._get_product_price(self.product, 1.0), 254.1)
+        self.assertAlmostEqual(based_pricelist._get_products_price(self.product, 1.0)[self.product.id], 254.1)
