@@ -15,8 +15,11 @@ class ProductPricelist(models.Model):
         * we only need to do it once
         * pricelist could be based on fixed prices so product price is not used
         """
-        res = super()._get_products_price(products, quantity, date=date, uom_id=uom_id, **kwargs)
-        if self.env.context.get("taxes_included"):
+        # since 20.0 a rule based on another pricelist calls this for the base price: it must come without taxes
+        res = super(ProductPricelist, self.with_context(is_recursive=True))._get_products_price(
+            products, quantity, date=date, uom_id=uom_id, **kwargs
+        )
+        if self.env.context.get("taxes_included") and not self.env.context.get("is_recursive"):
             company = self.env["res.company"].browse(self.env.context.get("company_id")) or self.env.company
             for product in products:
                 # for compatibility with product_pack
