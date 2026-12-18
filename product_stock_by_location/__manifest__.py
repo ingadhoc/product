@@ -20,7 +20,13 @@
 
 {
     "name": "Product Stock By Location",
+<<<<<<< 62e2a2e4481651eeb428f129cc105f24cba4e8d5
     "version": "20.0.1.1.0",
+||||||| d8345e2517c68d0437d1891f3cbcd68ce60cc73f
+    "version": "19.0.2.1.0",
+=======
+    "version": "19.0.2.2.0",
+>>>>>>> 0aed6ce7519d098d9cfebc6a6a1968892c008f4c
     "category": "Tools",
     "sequence": 14,
     "author": "ADHOC SA",
