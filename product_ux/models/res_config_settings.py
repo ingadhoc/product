@@ -5,7 +5,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
-from .product_search_mixin import MAX_FIELDS, PARAM_ENABLED, PARAM_FIELDS, parse_paths
+from .product_search_mixin import MAX_FIELDS, PARAM_CODE_FIRST, PARAM_ENABLED, PARAM_FIELDS, parse_paths
 
 # a relation as the last step searches by the display name of its records
 SEARCHABLE_TYPES = ("char", "text")
@@ -17,6 +17,10 @@ class ResConfigSettings(models.TransientModel):
     product_extend_search_fields = fields.Boolean(
         string="Search products by more fields",
         config_parameter=PARAM_ENABLED,
+    )
+    product_code_first_in_dropdown = fields.Boolean(
+        string="Internal Reference First",
+        config_parameter=PARAM_CODE_FIRST,
     )
     # same format as the eCommerce parameter: a list of paths from product.template
     product_search_fields = fields.Char(default="[]", config_parameter=PARAM_FIELDS)
