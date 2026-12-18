@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-09 16:41+0000\n"
+"POT-Creation-Date: 2026-12-16 13:02+0000\n"
 "PO-Revision-Date: 2026-10-09 16:42+0000\n"
 "Last-Translator: ADHOC - Bot <transbot@adhoc.com.ar>, 2025\n"
 "Language-Team: Spanish (https://app.transifex.com/adhoc/teams/46451/es/)\n"
@@ -104,6 +104,7 @@ msgstr "Descripción"
 
 #. module: product_ux
 #: model:ir.model.fields,field_description:product_ux.field_ir_actions_report__display_name
+#: model:ir.model.fields,field_description:product_ux.field_ir_exports__display_name
 #: model:ir.model.fields,field_description:product_ux.field_product_pricelist_item__display_name
 #: model:ir.model.fields,field_description:product_ux.field_product_product__display_name
 #: model:ir.model.fields,field_description:product_ux.field_product_search_mixin__display_name
@@ -112,6 +113,11 @@ msgstr "Descripción"
 #: model:ir.model.fields,field_description:product_ux.field_uom_uom__display_name
 msgid "Display Name"
 msgstr "Nombre para mostrar"
+
+#. module: product_ux
+#: model:ir.model,name:product_ux.model_ir_exports
+msgid "Exports"
+msgstr "Exportaciones"
 
 #. module: product_ux
 #: model:ir.model,name:product_ux.model_product_search_mixin
@@ -151,6 +157,7 @@ msgstr ""
 
 #. module: product_ux
 #: model:ir.model.fields,field_description:product_ux.field_ir_actions_report__id
+#: model:ir.model.fields,field_description:product_ux.field_ir_exports__id
 #: model:ir.model.fields,field_description:product_ux.field_product_pricelist_item__id
 #: model:ir.model.fields,field_description:product_ux.field_product_product__id
 #: model:ir.model.fields,field_description:product_ux.field_product_search_mixin__id
@@ -166,6 +173,11 @@ msgstr ""
 msgid ""
 "If unchecked, it will allow you to hide the product without removing it."
 msgstr "Si no está marcado, permitirá ocultar el producto sin eliminarlo."
+
+#. module: product_ux
+#: model:ir.model.fields,field_description:product_ux.field_ir_exports__import_compat
+msgid "Import-Compatible Export"
+msgstr "Exportación compatible con importación"
 
 #. module: product_ux
 #: model:ir.model.fields,help:product_ux.field_product_product__warranty
@@ -184,6 +196,16 @@ msgid "Internal Reference First"
 msgstr "Referencia interna primero"
 
 #. module: product_ux
+#: model:ir.model.fields,help:product_ux.field_product_product__pricelist_price
+#: model:ir.model.fields,help:product_ux.field_product_template__pricelist_price
+msgid ""
+"Price of the product with the pricelist in use, for one unit, before any "
+"manual price or discount of an order line."
+msgstr ""
+"Precio del producto con la tarifa en uso, para una unidad, antes del precio "
+"cargado a mano o el descuento de una línea de la orden."
+
+#. module: product_ux
 #: model:ir.model.fields,field_description:product_ux.field_product_product__pricelist_id
 #: model:ir.model.fields,field_description:product_ux.field_product_template__pricelist_id
 msgid "Pricelist"
@@ -200,16 +222,6 @@ msgstr "Items de Tarifa"
 #: model_terms:ir.ui.view,arch_db:product_ux.product_template_tree_view
 msgid "Pricelist Price"
 msgstr "Precio Tarifa"
-
-#. module: product_ux
-#: model:ir.model.fields,help:product_ux.field_product_product__pricelist_price
-#: model:ir.model.fields,help:product_ux.field_product_template__pricelist_price
-msgid ""
-"Price of the product with the pricelist in use, for one unit, before any "
-"manual price or discount of an order line."
-msgstr ""
-"Precio del producto con la tarifa en uso, para una unidad, antes del precio "
-"cargado a mano o el descuento de una línea de la orden."
 
 #. module: product_ux
 #: model:ir.model,name:product_ux.model_product_pricelist_item
@@ -323,6 +335,17 @@ msgstr ""
 "Al elegir un producto, muestra la referencia interna antes del nombre, en "
 "gris, en lugar de después. Con nombres largos, la referencia sigue a la "
 "vista."
+
+#. module: product_ux
+#: model:ir.model.fields,help:product_ux.field_ir_exports__import_compat
+msgid ""
+"When this template is selected in the export dialog, the option to export "
+"data compatible with import is turned on, so the file can be imported back "
+"to update the same records."
+msgstr ""
+"Al elegir esta plantilla en el diálogo de exportación, se marca la opción de "
+"exportar datos compatibles con la importación, para poder volver a importar "
+"el archivo y actualizar los mismos registros."
 
 #. module: product_ux
 #: model_terms:ir.ui.view,arch_db:product_ux.product_template_only_form_view
