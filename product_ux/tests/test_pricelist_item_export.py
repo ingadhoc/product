@@ -38,6 +38,14 @@ class TestPricelistItemExport(TransactionCase):
                     "compute_price": "percentage",
                     "percent_price": 2,
                 },
+                {
+                    "pricelist_id": cls.pricelist.id,
+                    "applied_on": "1_product",
+                    "product_tmpl_id": cls.product.id,
+                    "compute_price": "formula",
+                    "price_discount": 15,
+                    "min_quantity": 10,
+                },
             ]
         )
 
@@ -51,6 +59,7 @@ class TestPricelistItemExport(TransactionCase):
                 "compute_price",
                 "fixed_price",
                 "percent_price",
+                "price_discount",
                 "date_start",
                 "date_end",
             ],
@@ -66,12 +75,14 @@ class TestPricelistItemExport(TransactionCase):
         description = fields.index("applied_description")
         self.assertEqual(
             [row[description] for row in rows],
-            ["[BULK-01] Bulk Product", "Bulk Variant", ""],
+            ["[BULK-01] Bulk Product", "Bulk Variant", "", "[BULK-01] Bulk Product"],
         )
         rows[0][fields.index("fixed_price")] = 123.45
         rows[1][fields.index("compute_price")] = rows[0][fields.index("compute_price")]
         rows[1][fields.index("fixed_price")] = 50
         rows[2][fields.index("percent_price")] = 7.5
+        # a formula rule keeps its discount in price_discount, not in percent_price
+        rows[3][fields.index("price_discount")] = 30
 
         # the import skips the columns it cannot write, as the description
         Item = self.env["product.pricelist.item"]
@@ -87,8 +98,8 @@ class TestPricelistItemExport(TransactionCase):
 
         self.assertFalse(result["messages"])
         self.assertEqual(result["ids"], self.items.ids)
-        self.assertEqual(Item.search_count([("pricelist_id", "=", self.pricelist.id)]), 3)
-        first, second, third = self.items
+        self.assertEqual(Item.search_count([("pricelist_id", "=", self.pricelist.id)]), 4)
+        first, second, third, fourth = self.items
         self.assertEqual(first.fixed_price, 123.45)
         self.assertEqual(first.product_tmpl_id, self.product)
         self.assertEqual(str(first.date_start), "2026-01-01 03:00:00")
@@ -97,3 +108,4 @@ class TestPricelistItemExport(TransactionCase):
         self.assertEqual(second.min_quantity, 3)
         self.assertEqual(third.percent_price, 7.5)
         self.assertEqual(third.applied_on, "3_global")
+        self.assertEqual((fourth.compute_price, fourth.price_discount), ("formula", 30))

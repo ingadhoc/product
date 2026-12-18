@@ -12,6 +12,7 @@
             'compute_price',
             'fixed_price',
             'percent_price',
+            'price_discount',
             'date_start',
             'date_end',
         ]]"/>
