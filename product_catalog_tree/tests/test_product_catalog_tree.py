@@ -2,6 +2,8 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
+from unittest.mock import MagicMock, patch
+
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
@@ -219,3 +221,34 @@ class TestProductCatalogTree(TransactionCase):
         with self.assertRaisesRegex(UserError, "Not for sale"):
             catalog_product.increase_quantity()
         self.assertFalse(order.order_line)
+
+    def test_sale_blocked_product_already_on_order_stays_editable(self):
+        """A blocked product that already has a line can be edited from the list, even with quantity 0."""
+        if "sale.order" not in self.env:
+            self.skipTest("sale is not installed")
+
+        customer = self.env["res.partner"].create({"name": "Customer Existing Line"})
+        product = self.env["product.product"].create({"name": "Product blocked later", "sale_ok": True})
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": customer.id,
+                "order_line": [(0, 0, {"product_id": product.id, "product_uom_qty": 2})],
+            }
+        )
+        product.write({"sale_line_warn": "block", "sale_line_warn_msg": "Not for sale"})
+        catalog_product = product.with_context(
+            product_catalog_order_model="sale.order",
+            order_id=order.id,
+        )
+
+        for initial_qty in (2, 0):
+            with self.subTest(initial_qty=initial_qty):
+                order.order_line.product_uom_qty = initial_qty
+                catalog_product.invalidate_recordset()
+                self.assertEqual(catalog_product.product_catalog_qty, initial_qty)
+                self.assertFalse(catalog_product.product_catalog_blocked)
+
+                # sale.order updates the context of the HTTP request, which does not exist here
+                with patch("odoo.addons.sale.models.sale_order.request", new=MagicMock()):
+                    catalog_product.write({"product_catalog_qty": 5})
+                self.assertEqual(order.order_line.product_uom_qty, 5)

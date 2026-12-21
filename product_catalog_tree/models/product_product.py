@@ -63,6 +63,7 @@ class ProductProduct(models.Model):
         order_line_info = order.with_company(order.company_id)._get_product_catalog_order_line_info(
             product_ids=self.ids
         )
+        record_lines = order._get_product_catalog_record_lines(self.ids)
         for rec in self:
             info = order_line_info[rec.id]
             rec.product_catalog_qty = info.get("quantity")
@@ -71,7 +72,7 @@ class ProductProduct(models.Model):
             rec.product_catalog_warning = info.get("warning", False)
             # Only products not yet on the order: the list edits existing lines on purpose,
             # even when the standard catalog marks them read-only (several lines).
-            rec.product_catalog_blocked = bool(info.get("readOnly")) and not info.get("quantity")
+            rec.product_catalog_blocked = bool(info.get("readOnly")) and not record_lines.get(rec)
 
     def _check_catalog_can_add(self, order):
         """Refuse to add from the catalog a product the standard catalog does not let add
