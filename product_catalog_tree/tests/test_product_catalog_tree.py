@@ -2,6 +2,9 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
+from unittest.mock import MagicMock, patch
+
+from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -145,3 +148,107 @@ class TestProductCatalogTree(TransactionCase):
 
         move = repair.move_ids.filtered(lambda m: m.product_id == component)
         self.assertEqual(move.product_uom_qty, 1)
+
+    def _purchase_catalog_product(self, warn, warn_msg):
+        vendor = self.env["res.partner"].create({"name": "Vendor Warning"})
+        product = self.env["product.product"].create(
+            {
+                "name": "Product with purchase warning",
+                "purchase_ok": True,
+                "purchase_line_warn": warn,
+                "purchase_line_warn_msg": warn_msg,
+            }
+        )
+        order = self.env["purchase.order"].create({"partner_id": vendor.id})
+        catalog_product = product.with_context(
+            product_catalog_order_model="purchase.order",
+            order_id=order.id,
+        )
+        return order, catalog_product
+
+    def test_purchase_warning_is_shown_and_does_not_block(self):
+        """A purchase warning is shown on the catalog row and the product can still be added."""
+        if "purchase.order" not in self.env:
+            self.skipTest("purchase is not installed")
+
+        order, catalog_product = self._purchase_catalog_product("warning", "Check the stock first")
+
+        self.assertEqual(catalog_product.product_catalog_warning, "Check the stock first")
+        self.assertFalse(catalog_product.product_catalog_blocked)
+
+        catalog_product.increase_quantity()
+        self.assertEqual(order.order_line.product_id, catalog_product)
+
+    def test_purchase_blocking_message_prevents_adding(self):
+        """A purchase "Blocking Message" can't be skipped by adding the product from the catalog."""
+        if "purchase.order" not in self.env:
+            self.skipTest("purchase is not installed")
+
+        order, catalog_product = self._purchase_catalog_product("block", "Discontinued product")
+
+        self.assertEqual(catalog_product.product_catalog_warning, "Discontinued product")
+        self.assertTrue(catalog_product.product_catalog_blocked)
+
+        with self.assertRaisesRegex(UserError, "Discontinued product"):
+            catalog_product.increase_quantity()
+        with self.assertRaisesRegex(UserError, "Discontinued product"):
+            catalog_product.write({"product_catalog_qty": 5})
+        self.assertFalse(order.order_line)
+
+    def test_sale_blocking_message_prevents_adding(self):
+        """Same as purchase for a sale "Blocking Message"."""
+        if "sale.order" not in self.env:
+            self.skipTest("sale is not installed")
+
+        customer = self.env["res.partner"].create({"name": "Customer Warning"})
+        product = self.env["product.product"].create(
+            {
+                "name": "Product with sale warning",
+                "sale_ok": True,
+                "sale_line_warn": "block",
+                "sale_line_warn_msg": "Not for sale",
+            }
+        )
+        order = self.env["sale.order"].create({"partner_id": customer.id})
+        catalog_product = product.with_context(
+            product_catalog_order_model="sale.order",
+            order_id=order.id,
+        )
+
+        self.assertEqual(catalog_product.product_catalog_warning, "Not for sale")
+        self.assertTrue(catalog_product.product_catalog_blocked)
+
+        with self.assertRaisesRegex(UserError, "Not for sale"):
+            catalog_product.increase_quantity()
+        self.assertFalse(order.order_line)
+
+    def test_sale_blocked_product_already_on_order_stays_editable(self):
+        """A blocked product that already has a line can be edited from the list, even with quantity 0."""
+        if "sale.order" not in self.env:
+            self.skipTest("sale is not installed")
+
+        customer = self.env["res.partner"].create({"name": "Customer Existing Line"})
+        product = self.env["product.product"].create({"name": "Product blocked later", "sale_ok": True})
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": customer.id,
+                "order_line": [(0, 0, {"product_id": product.id, "product_uom_qty": 2})],
+            }
+        )
+        product.write({"sale_line_warn": "block", "sale_line_warn_msg": "Not for sale"})
+        catalog_product = product.with_context(
+            product_catalog_order_model="sale.order",
+            order_id=order.id,
+        )
+
+        for initial_qty in (2, 0):
+            with self.subTest(initial_qty=initial_qty):
+                order.order_line.product_uom_qty = initial_qty
+                catalog_product.invalidate_recordset()
+                self.assertEqual(catalog_product.product_catalog_qty, initial_qty)
+                self.assertFalse(catalog_product.product_catalog_blocked)
+
+                # sale.order updates the context of the HTTP request, which does not exist here
+                with patch("odoo.addons.sale.models.sale_order.request", new=MagicMock()):
+                    catalog_product.write({"product_catalog_qty": 5})
+                self.assertEqual(order.order_line.product_uom_qty, 5)
