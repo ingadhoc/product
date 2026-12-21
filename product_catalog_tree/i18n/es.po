@@ -56,3 +56,14 @@ msgstr "Variante de producto"
 #: model:ir.model.fields,field_description:product_catalog_tree.field_product_product__product_catalog_qty
 msgid "Quantity"
 msgstr "Cantidad"
+
+#. module: product_catalog_tree
+#. odoo-python
+#: code:addons/product_catalog_tree/models/product_product.py:0
+msgid "The product %s can't be added from the catalog."
+msgstr "El producto %s no se puede agregar desde el catálogo."
+
+#. module: product_catalog_tree
+#: model:ir.model.fields,field_description:product_catalog_tree.field_product_product__product_catalog_warning
+msgid "Warning"
+msgstr "Advertencia"
