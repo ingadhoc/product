@@ -187,9 +187,7 @@ class ProductTemplate(models.Model):
 
         for company_id in company_ids:
             _logger.info("Running cron update cost from replenishment for company %s", company_id)
-            batch.with_company(company=company_id).with_context(
-                bypass_base_automation=True
-            )._update_cost_from_replenishment_cost(run=run)
+            batch.with_company(company=company_id)._update_cost_from_replenishment_cost(run=run)
 
         run._add_counters({"template_count": len(batch)})
         run.sudo().write(
