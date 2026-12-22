@@ -104,7 +104,7 @@ class ProductTemplate(models.Model):
         ]
         records = self.with_context(prefetch_fields=False).search(domain, order="id asc", limit=batch_size + 1)
 
-        records[:batch_size].with_context(bypass_base_automation=True)._update_prices_from_planned()
+        records[:batch_size]._update_prices_from_planned()
 
         if len(records) > batch_size:
             last_updated_id = records[batch_size - 1].id
