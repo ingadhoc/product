@@ -117,7 +117,10 @@ class ProductTemplate(models.Model):
             return func()
         for attempt in range(1, MAX_TRIES_ON_CONCURRENCY_FAILURE + 1):
             try:
-                return func()
+                result = func()
+                # flush inside the try, like core does, so a conflict on pending writes is retried too
+                self.env.cr.flush()
+                return result
             except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY as exc:
                 # the transaction is aborted: start again from a clean state, like core does
                 self.env.cr.rollback()
