@@ -78,6 +78,13 @@ class ProductTemplate(models.Model):
 
     @api.model
     def cron_update_prices_from_planned(self, batch_size=1000):
+        return self._run_with_concurrency_retry(
+            lambda: self._cron_update_prices_from_planned(batch_size=batch_size),
+            "cron_update_prices_from_planned",
+        )
+
+    @api.model
+    def _cron_update_prices_from_planned(self, batch_size=1000):
         """vamos a actualizar de a batches y guardar en un parametro cual es el ultimo que se actualizó.
         si hay mas por atualizar llamamos con trigger al mismo cron para que siga con el prox batch
         si terminamos, resetamos el parametro a 0 para que en proxima corrida arranque desde abajo
