@@ -111,6 +111,10 @@ class ProductTemplate(models.Model):
         Crons get no such retry from core. Once the tries are exhausted the error is
         re-raised, so the job ends as failed.
         """
+        if not self.env.context.get("cron_id"):
+            # outside the cron worker (e.g. "Run Manually") the caller owns the transaction
+            # and its locks: a rollback here would drop them
+            return func()
         for attempt in range(1, MAX_TRIES_ON_CONCURRENCY_FAILURE + 1):
             try:
                 result = func()

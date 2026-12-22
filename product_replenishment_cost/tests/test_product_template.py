@@ -119,7 +119,8 @@ class TestConcurrencyRetry(TransactionCase):
 
     def setUp(self):
         super().setUp()
-        self.ProductTemplate = self.env["product.template"]
+        # retry only applies inside the cron worker, which sets cron_id in the context
+        self.ProductTemplate = self.env["product.template"].with_context(cron_id=1)
         self.rollback = self.startPatcher(patch.object(self.env.cr, "rollback"))
         self.startPatcher(patch("time.sleep"))
 
@@ -137,6 +138,13 @@ class TestConcurrencyRetry(TransactionCase):
             self.ProductTemplate._run_with_concurrency_retry(func, "test")
         self.assertEqual(func.call_count, MAX_TRIES_ON_CONCURRENCY_FAILURE)
         self.assertEqual(self.rollback.call_count, MAX_TRIES_ON_CONCURRENCY_FAILURE)
+
+    def test_no_retry_outside_cron_worker(self):
+        func = Mock(side_effect=psycopg2.errors.SerializationFailure)
+        with self.assertRaises(psycopg2.errors.SerializationFailure):
+            self.env["product.template"]._run_with_concurrency_retry(func, "test")
+        self.assertEqual(func.call_count, 1)
+        self.rollback.assert_not_called()
 
     @mute_logger(_RETRY_LOGGER)
     def test_cron_update_cost_retries(self):
