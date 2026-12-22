@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import psycopg2
 from odoo.service.model import MAX_TRIES_ON_CONCURRENCY_FAILURE
@@ -113,6 +113,7 @@ class TestUpdateCostFromReplenishmentCost(TransactionCase):
         self.assertEqual(product.standard_price, 80.0)
 
 
+<<<<<<< 6184f3f3a797de7c7091c87750cb388a982c0bc7
 class TestReplenishmentCostUom(TransactionCase):
     def test_supplier_price_converted_to_product_uom_before_rule(self):
         uom_kg = self.env.ref("uom.product_uom_kgm")
@@ -153,16 +154,24 @@ class TestReplenishmentCostUom(TransactionCase):
 
 class TestCronUpdateCostRetry(TransactionCase):
     """Reintento del cron ante errores de concurrencia de PostgreSQL.
+||||||| 4171e3f7f1aec3b3768c41752860940fd7081253
+class TestCronUpdateCostRetry(TransactionCase):
+    """Reintento del cron ante errores de concurrencia de PostgreSQL.
+=======
+class TestConcurrencyRetry(TransactionCase):
+    """A real SerializationFailure can't be forced reliably: the failure is injected, and
+    cr.rollback (forbidden in tests) and time.sleep are patched."""
+>>>>>>> 46c0761548ec14b96e93c3774cc84176abdece70
 
-    No se puede provocar un SerializationFailure real de forma determinística, así que
-    inyectamos la falla parcheando el helper propio ``_cron_update_cost_from_replenishment_cost``
-    (no primitivas del ORM). La escritura real del batch ya está cubierta por
-    ``TestUpdateCostFromReplenishmentCost``; acá validamos solo el control de reintentos.
-    Además parcheamos ``cr.rollback`` (el framework de tests lo prohíbe) y ``time.sleep``
-    para no penalizar la corrida.
-    """
+    def setUp(self):
+        super().setUp()
+        # retry only applies inside the cron worker, which sets cron_id in the context
+        self.ProductTemplate = self.env["product.template"].with_context(cron_id=1)
+        self.rollback = self.startPatcher(patch.object(self.env.cr, "rollback"))
+        self.startPatcher(patch("time.sleep"))
 
     @mute_logger(_RETRY_LOGGER)
+<<<<<<< 6184f3f3a797de7c7091c87750cb388a982c0bc7
     def test_cron_retries_and_succeeds_on_serialization_failure(self):
         ProductTemplate = self.env["product.template"]
         calls = {"n": 0}
@@ -185,16 +194,51 @@ class TestCronUpdateCostRetry(TransactionCase):
         # un fallo transitorio + un reintento exitoso
         self.assertEqual(calls["n"], 2)
         self.assertTrue(result)
-
-    @mute_logger(_RETRY_LOGGER)
-    def test_cron_reraises_after_max_retries(self):
+||||||| 4171e3f7f1aec3b3768c41752860940fd7081253
+    def test_cron_retries_and_succeeds_on_serialization_failure(self):
         ProductTemplate = self.env["product.template"]
         calls = {"n": 0}
 
-        def _always_fail(*args, **kwargs):
+        def _flaky(*args, **kwargs):
             calls["n"] += 1
-            raise psycopg2.errors.SerializationFailure()
+            if calls["n"] == 1:
+                raise psycopg2.errors.SerializationFailure()
+            return True
 
+        with patch.object(
+            type(ProductTemplate),
+            "_cron_update_cost_from_replenishment_cost",
+            side_effect=_flaky,
+        ), patch.object(self.env.cr, "rollback", lambda: None), patch("time.sleep", lambda *args: None):
+            result = ProductTemplate.cron_update_cost_from_replenishment_cost(company_ids=[self.env.company.id])
+
+        # un fallo transitorio + un reintento exitoso
+        self.assertEqual(calls["n"], 2)
+        self.assertTrue(result)
+=======
+    def test_retries_and_succeeds_on_serialization_failure(self):
+        func = Mock(side_effect=[psycopg2.errors.SerializationFailure(), True])
+        self.assertTrue(self.ProductTemplate._run_with_concurrency_retry(func, "test"))
+        self.assertEqual(func.call_count, 2)
+        self.assertEqual(self.rollback.call_count, 1)
+>>>>>>> 46c0761548ec14b96e93c3774cc84176abdece70
+
+    @mute_logger(_RETRY_LOGGER)
+    def test_reraises_after_max_retries(self):
+        func = Mock(side_effect=psycopg2.errors.SerializationFailure)
+        with self.assertRaises(psycopg2.errors.SerializationFailure):
+            self.ProductTemplate._run_with_concurrency_retry(func, "test")
+        self.assertEqual(func.call_count, MAX_TRIES_ON_CONCURRENCY_FAILURE)
+        self.assertEqual(self.rollback.call_count, MAX_TRIES_ON_CONCURRENCY_FAILURE)
+
+    def test_no_retry_outside_cron_worker(self):
+        func = Mock(side_effect=psycopg2.errors.SerializationFailure)
+        with self.assertRaises(psycopg2.errors.SerializationFailure):
+            self.env["product.template"]._run_with_concurrency_retry(func, "test")
+        self.assertEqual(func.call_count, 1)
+        self.rollback.assert_not_called()
+
+<<<<<<< 6184f3f3a797de7c7091c87750cb388a982c0bc7
         with patch.object(
             type(ProductTemplate),
             "_cron_update_cost_from_replenishment_cost",
@@ -207,3 +251,29 @@ class TestCronUpdateCostRetry(TransactionCase):
 
         # se agotan los MAX_TRIES intentos antes de relanzar
         self.assertEqual(calls["n"], MAX_TRIES_ON_CONCURRENCY_FAILURE)
+||||||| 4171e3f7f1aec3b3768c41752860940fd7081253
+        with patch.object(
+            type(ProductTemplate),
+            "_cron_update_cost_from_replenishment_cost",
+            side_effect=_always_fail,
+        ), patch.object(self.env.cr, "rollback", lambda: None), patch("time.sleep", lambda *args: None):
+            with self.assertRaises(psycopg2.errors.SerializationFailure):
+                ProductTemplate.cron_update_cost_from_replenishment_cost(company_ids=[self.env.company.id])
+
+        # se agotan los MAX_TRIES intentos antes de relanzar
+        self.assertEqual(calls["n"], MAX_TRIES_ON_CONCURRENCY_FAILURE)
+=======
+    @mute_logger(_RETRY_LOGGER)
+    def test_cron_update_cost_retries(self):
+        batch = self.startPatcher(
+            patch.object(
+                type(self.ProductTemplate),
+                "_cron_update_cost_from_replenishment_cost",
+                side_effect=[psycopg2.errors.SerializationFailure(), True],
+            )
+        )
+        self.assertTrue(
+            self.ProductTemplate.cron_update_cost_from_replenishment_cost(company_ids=[self.env.company.id])
+        )
+        self.assertEqual(batch.call_count, 2)
+>>>>>>> 46c0761548ec14b96e93c3774cc84176abdece70
