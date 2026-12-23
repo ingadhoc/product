@@ -52,6 +52,37 @@ class TestMarginReadability(TransactionCase):
         self.assertFalse(groups[0]["margin:sum"])
         self.assertFalse(groups[0]["purchase_price:sum"])
 
+    def test_the_pivot_does_not_give_the_margin_back(self):
+        """The pivot asks for several groupby at once, out of reach of `_read_group`"""
+        rows = (
+            self.env["sale.order.line"]
+            .with_user(self.restricted_user)
+            .formatted_read_grouping_sets(
+                [("order_id", "=", self.order.id)],
+                [[], ["order_id"]],
+                ["price_subtotal:sum", "margin:sum", "purchase_price:sum"],
+            )
+        )
+        for groups in rows:
+            self.assertEqual(groups[0]["price_subtotal:sum"], 150.0)
+            self.assertFalse(groups[0]["margin:sum"])
+            self.assertFalse(groups[0]["purchase_price:sum"])
+
+    def test_grouping_sets_by_the_margin_is_denied(self):
+        with self.assertRaises(AccessError):
+            self.env["sale.order.line"].with_user(self.restricted_user).formatted_read_grouping_sets(
+                [], [["margin"], []], ["__count"]
+            )
+
+    def test_the_sales_analysis_does_not_give_the_margin_back(self):
+        """`sale.report` carries the margin of every order line"""
+        report = self.env["sale.report"].with_user(self.restricted_user)
+        domain = [("order_reference", "=", "sale.order,%s" % self.order.id)]
+        self.assertFalse(report.search_read(domain, ["margin"])[0]["margin"])
+        self.assertFalse(report._read_group(domain, [], ["margin:sum"])[0][0])
+        with self.assertRaises(AccessError):
+            report._read_group(domain, ["margin"], ["__count"])
+
     def test_the_margin_is_still_computed(self):
         """The ORM reads it back while creating the line, so it cannot be denied there"""
         self.assertEqual(self.order.order_line.margin, 50.0)

@@ -52,6 +52,19 @@ class TestCostReadability(TransactionCase):
         self.assertEqual(rows[0][0], 150.0)
         self.assertFalse(rows[0][1])
 
+    def test_grouping_sets_by_the_cost_is_denied(self):
+        """The pivot asks for several groupby at once, out of reach of `_read_group`"""
+        with self.assertRaises(AccessError):
+            self._as_user("product.product").formatted_read_grouping_sets([], [["standard_price"], []], ["__count"])
+
+    def test_totalling_the_cost_on_the_pivot_comes_back_empty(self):
+        rows = self._as_user("product.product").formatted_read_grouping_sets(
+            [("id", "=", self.product.id)], [[], ["categ_id"]], ["list_price:sum", "standard_price:sum"]
+        )
+        for groups in rows:
+            self.assertEqual(groups[0]["list_price:sum"], 150.0)
+            self.assertFalse(groups[0]["standard_price:sum"])
+
     def test_having_on_an_aggregate_of_the_cost_is_denied(self):
         """The aggregate suffix is not part of the field name, and `having` gives
         the exact cost back in a handful of queries"""

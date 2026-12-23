@@ -69,18 +69,49 @@ class PriceSecurityCostMixin(models.AbstractModel):
             self._price_security_check_order(order)
             for spec in groupby:
                 self._price_security_check_path(spec)
-            # A grouped list asks for the total of every numeric field it loaded,
-            # hidden columns included, so refusing the aggregate would break the
-            # list for the very user this protects: the total comes back empty.
-            blanked = {
-                len(groupby) + index: self._read_group_empty_value(spec)
-                for index, spec in enumerate(aggregates)
-                if self._price_security_cost_hit(spec)
-            }
+            blanked = self._price_security_blanked_aggregates(aggregates)
         groups = super()._read_group(domain, groupby, aggregates, having, offset, limit, order)
+        return self._price_security_blank_groups(groups, blanked, len(groupby))
+
+    @api.model
+    def _read_grouping_sets(self, domain, grouping_sets, aggregates=(), order=None):
+        """The pivot reads here, and one query answers every groupby at once, so
+        it never goes through `_read_group`
+        """
+        blanked = {}
+        if self._price_security_hides_cost():
+            self._price_security_check_domain(domain)
+            self._price_security_check_order(order)
+            for groupby in grouping_sets:
+                for spec in groupby:
+                    self._price_security_check_path(spec)
+            blanked = self._price_security_blanked_aggregates(aggregates)
+        groups_list = super()._read_grouping_sets(domain, grouping_sets, aggregates, order=order)
+        return [
+            self._price_security_blank_groups(groups, blanked, len(groupby))
+            for groupby, groups in zip(grouping_sets, groups_list)
+        ]
+
+    @api.model
+    def _price_security_blanked_aggregates(self, aggregates):
+        """A grouped list asks for the total of every numeric field it loaded,
+        hidden columns included, so refusing the aggregate would break the list
+        for the very user this protects: the total comes back empty.
+        """
+        return {
+            index: self._read_group_empty_value(spec)
+            for index, spec in enumerate(aggregates)
+            if self._price_security_cost_hit(spec)
+        }
+
+    @api.model
+    def _price_security_blank_groups(self, groups, blanked, groupby_count):
+        """The aggregates come after the groupby values on every group row"""
         if not blanked:
             return groups
-        return [tuple(blanked.get(index, value) for index, value in enumerate(group)) for group in groups]
+        return [
+            tuple(blanked.get(index - groupby_count, value) for index, value in enumerate(group)) for group in groups
+        ]
 
     @api.model
     def _price_security_check_domain(self, domain, prefix=""):
