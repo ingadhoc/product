@@ -6,6 +6,7 @@ import sys
 from unittest.mock import MagicMock, patch
 
 import odoo
+from odoo.exceptions import UserError
 from odoo.fields import Command
 from odoo.tests import TransactionCase, tagged
 
@@ -281,3 +282,30 @@ class TestProductCatalogTreeOrders(TransactionCase):
         self.assertEqual(row.product_catalog_qty, 0)
         self.assertEqual(row.product_catalog_price, 0)
         row.increase_quantity()
+
+    def test_sale_warning_is_shown_and_does_not_block(self):
+        order = self._sale_order()
+        self.env.user.group_ids += self.env.ref("sale.group_warning_sale")
+        self.product.sale_line_warn_msg = "Check the stock first"
+        _action, row = self._catalog(order, "order_line")
+        self.assertEqual(row.product_catalog_warning, "Check the stock first")
+        self.assertFalse(row.product_catalog_blocked)
+        row.increase_quantity()
+        self.assertEqual(order.order_line.product_id, self.product)
+
+    def test_read_only_order_does_not_let_add_products(self):
+        order = self._sale_order()
+        _action, row = self._catalog(order, "order_line")
+        order.state = "cancel"
+        self.assertTrue(row.product_catalog_blocked)
+        with self.assertRaisesRegex(UserError, "can't be added from the catalog"):
+            row.increase_quantity()
+        with self.assertRaisesRegex(UserError, "can't be added from the catalog"):
+            row.write({"product_catalog_qty": 5})
+        self.assertFalse(order.order_line)
+
+    def test_product_already_on_the_order_is_not_blocked(self):
+        """The standard catalog marks a product with several lines read-only, the list edits it on purpose."""
+        order = self._sale_order([(self.product, 1, {}), (self.product, 2, {})])
+        _action, row = self._catalog(order, "order_line")
+        self.assertFalse(row.product_catalog_blocked)

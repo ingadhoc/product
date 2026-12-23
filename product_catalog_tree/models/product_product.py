@@ -5,7 +5,8 @@
 import json
 
 from lxml import etree
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 
 
 class ProductProduct(models.Model):
@@ -25,6 +26,15 @@ class ProductProduct(models.Model):
     )
     product_catalog_min_qty = fields.Float(
         string="Supplier Min Qty",
+        compute="_compute_catalog_values",
+        readonly=True,
+    )
+    product_catalog_warning = fields.Char(
+        string="Warning",
+        compute="_compute_catalog_values",
+        readonly=True,
+    )
+    product_catalog_blocked = fields.Boolean(
         compute="_compute_catalog_values",
         readonly=True,
     )
@@ -48,16 +58,31 @@ class ProductProduct(models.Model):
             self.product_catalog_qty = 0
             self.product_catalog_price = 0
             self.product_catalog_min_qty = 0
+            self.product_catalog_warning = False
+            self.product_catalog_blocked = False
             return
 
         order = self.env[res_model].browse(order_id)
         order_line_info = order.with_company(order.company_id)._get_product_catalog_order_line_info(
             product_ids=self.ids
         )
+        record_lines = order._get_product_catalog_record_lines(self.ids)
         for rec in self:
-            rec.product_catalog_qty = order_line_info[rec.id].get("quantity")
-            rec.product_catalog_price = order_line_info[rec.id].get("price")
-            rec.product_catalog_min_qty = order_line_info[rec.id].get("min_qty", 0)
+            info = order_line_info[rec.id]
+            rec.product_catalog_qty = info.get("quantity")
+            rec.product_catalog_price = info.get("price")
+            rec.product_catalog_min_qty = info.get("min_qty", 0)
+            rec.product_catalog_warning = info.get("warning", False)
+            # Only products not yet on the order: the list edits existing lines on purpose,
+            # even when the standard catalog marks them read-only (several lines).
+            rec.product_catalog_blocked = bool(info.get("readOnly")) and not record_lines.get(rec)
+
+    def _check_catalog_can_add(self, order):
+        """Refuse to add from the catalog a product the standard catalog does not let add (read-only order)."""
+        info = order.with_company(order.company_id)._get_product_catalog_order_line_info(product_ids=self.ids)
+        for rec in self:
+            if info[rec.id].get("readOnly"):
+                raise UserError(_("The product %s can't be added from the catalog.", rec.display_name))
 
     def _inverse_catalog_values(self, product_catalog_qty):
         res_model = self.env.context.get("product_catalog_order_model")
@@ -87,6 +112,8 @@ class ProductProduct(models.Model):
                         line.product_uom_qty -= can_reduce
                         remaining_to_reduce -= can_reduce
             else:
+                if not existing_lines and product_catalog_qty > 0:
+                    rec._check_catalog_can_add(order)
                 # Actualizar la información de la línea de orden
                 # Call the order method with a cleared context to avoid errors on creating move line
                 minimal_context = {
@@ -140,7 +167,7 @@ class ProductProduct(models.Model):
 
             # make qty field editable
             qty_field = doc.xpath("//field[@name='product_catalog_qty']")[0]
-            qty_field.set("readonly", "false")
+            qty_field.set("readonly", "product_catalog_blocked")
 
             for node in doc.xpath("/list"):
                 node.set("edit", "true")
