@@ -120,21 +120,50 @@ class ProductTemplate(models.Model):
             )
 
     @api.model
+<<<<<<< 6184f3f3a797de7c7091c87750cb388a982c0bc7
     def cron_update_cost_from_replenishment_cost(self, limit=None, company_ids=None, batch_size=1000):
         """Retry the batch on PostgreSQL concurrency errors: crons do not retry like HTTP does."""
+||||||| 4171e3f7f1aec3b3768c41752860940fd7081253
+    def cron_update_cost_from_replenishment_cost(self, limit=None, company_ids=None, batch_size=1000):
+        """Reintenta el batch ante errores de concurrencia de PostgreSQL.
+
+        Los crons no reintentan solos como las peticiones HTTP, así que si el batch
+        choca con otro proceso lo reintentamos unas veces antes de dar el job por
+        fallido. Solo mitiga bloqueos pasajeros.
+        """
+=======
+    def _run_with_concurrency_retry(self, func, label):
+        """Call ``func`` retrying on PostgreSQL concurrency errors, as HTTP requests do.
+
+        Crons get no such retry from core. Once the tries are exhausted the error is
+        re-raised, so the job ends as failed.
+        """
+        if not self.env.context.get("cron_id"):
+            # outside the cron worker (e.g. "Run Manually") the caller owns the transaction
+            # and its locks: a rollback here would drop them
+            return func()
+>>>>>>> 46c0761548ec14b96e93c3774cc84176abdece70
         for attempt in range(1, MAX_TRIES_ON_CONCURRENCY_FAILURE + 1):
             try:
-                return self._cron_update_cost_from_replenishment_cost(
-                    limit=limit, company_ids=company_ids, batch_size=batch_size
-                )
+                result = func()
+                # flush inside the try, like core does, so a conflict on pending writes is retried too
+                self.env.cr.flush()
+                return result
             except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY as exc:
+<<<<<<< 6184f3f3a797de7c7091c87750cb388a982c0bc7
                 # the transaction is aborted: rollback and reset the cache before retrying, as core does
+||||||| 4171e3f7f1aec3b3768c41752860940fd7081253
+                # la transacción quedó abortada: rollback y reset de caché del ORM antes
+                # de reintentar, para releer estado limpio (igual que el core).
+=======
+                # the transaction is aborted: start again from a clean state, like core does
+>>>>>>> 46c0761548ec14b96e93c3774cc84176abdece70
                 self.env.cr.rollback()
                 self.env.transaction.reset()
                 if attempt == MAX_TRIES_ON_CONCURRENCY_FAILURE:
                     _logger.error(
-                        "cron_update_cost_from_replenishment_cost: error de concurrencia (%s) "
-                        "tras %s intentos, se aborta y el job queda fallido.",
+                        "%s: concurrency error (%s) after %s tries, giving up.",
+                        label,
                         exc.__class__.__name__,
                         MAX_TRIES_ON_CONCURRENCY_FAILURE,
                     )
@@ -142,8 +171,8 @@ class ProductTemplate(models.Model):
                     raise
                 wait_time = random.uniform(0.0, 2**attempt)
                 _logger.warning(
-                    "cron_update_cost_from_replenishment_cost: error de concurrencia (%s), "
-                    "intento %s/%s, reintentando en %.2fs",
+                    "%s: concurrency error (%s), try %s/%s, retrying in %.2fs",
+                    label,
                     exc.__class__.__name__,
                     attempt,
                     MAX_TRIES_ON_CONCURRENCY_FAILURE,
@@ -165,6 +194,15 @@ class ProductTemplate(models.Model):
                 "%s: %s" % (exc.__class__.__name__, exc), company_ids=company_ids
             )
         return True
+
+    @api.model
+    def cron_update_cost_from_replenishment_cost(self, limit=None, company_ids=None, batch_size=1000):
+        return self._run_with_concurrency_retry(
+            lambda: self._cron_update_cost_from_replenishment_cost(
+                limit=limit, company_ids=company_ids, batch_size=batch_size
+            ),
+            "cron_update_cost_from_replenishment_cost",
+        )
 
     @api.model
     def _cron_update_cost_from_replenishment_cost(self, limit=None, company_ids=None, batch_size=1000):
