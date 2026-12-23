@@ -3,9 +3,17 @@ import json
 from odoo import api, models
 from odoo.tools.translate import get_translation
 
+# the margin gives the cost away by subtraction: subtotal minus margin, over
+# the quantity
+MARGIN_FIELDS = ("purchase_price", "margin", "margin_percent")
+
 
 class SaleOrder(models.Model):
-    _inherit = "sale.order"
+    _name = "sale.order"
+    _inherit = ["sale.order", "price.security.cost.mixin"]
+
+    def _price_security_cost_fields(self):
+        return super()._price_security_cost_fields() + MARGIN_FIELDS
 
     @api.depends("margin")
     @api.depends_context("uid")

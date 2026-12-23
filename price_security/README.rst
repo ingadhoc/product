@@ -94,6 +94,7 @@ previous customer back. Being an onchange, it lives in the form only — a write
 an import or another module still changes the customer, and the order then
 takes the pricelist of the new one.
 
+<<<<<<< 4a2f85e75c00f479c18a0c9dde0d4cb456f2807d
 A user with *Solo ver: precio de venta* cannot do any of the above, and on top
 of that does not see the cost anywhere: product form and lists, stock report,
 quant lists and lot form.
@@ -101,6 +102,17 @@ quant lists and lot form.
 Note that hiding the cost is interface level security: the fields are out of
 the views, but the data can still be reached through exports, filters or
 groupings.
+||||||| 6184f3f3a797de7c7091c87750cb388a982c0bc7
+Note that this is interface level security: the fields are hidden from the views, but
+the data can still be reached through exports, filters or groupings.
+=======
+The cost is also kept out of the paths a client reads it from: it comes back empty on
+read, search_read and web_read, and filtering, sorting, grouping or exporting by it is
+refused. The server still reads it, so the valuation and the margin keep working.
+
+Note that the rest is interface level security: any other field hidden from a view can
+still be reached through exports, filters or groupings.
+>>>>>>> 475fafcc1177fa260a7cea0af53ce142ca7ec1c7
 
 .. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas
    :alt: Try me on Runbot
