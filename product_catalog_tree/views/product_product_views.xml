@@ -17,10 +17,15 @@
             <field name="is_favorite" position="after">
                 <field name="product_catalog_qty"/>
                 <field name="product_catalog_min_qty" column_invisible="1"/>
-                <button name="increase_quantity" type="object" icon="fa-plus" title="Add one"/>
+                <field name="product_catalog_blocked" column_invisible="1"/>
+                <button name="increase_quantity" type="object" icon="fa-plus" title="Add one"
+                        invisible="product_catalog_blocked"/>
                 <button name="set_catalog_min_qty" type="object" icon="fa-truck"
                         title="Set supplier minimum quantity"
-                        invisible="not product_catalog_min_qty or product_catalog_min_qty &lt;= 1"/>
+                        invisible="product_catalog_blocked or not product_catalog_min_qty or product_catalog_min_qty &lt;= 1"/>
+                <field name="product_catalog_warning" optional="show"
+                       decoration-warning="not product_catalog_blocked"
+                       decoration-danger="product_catalog_blocked"/>
             </field>
             <field name="standard_price" position="after">
                 <field name="product_catalog_price"/>
