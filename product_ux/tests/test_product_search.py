@@ -163,3 +163,42 @@ class TestProductSearch(TransactionCase):
         for path in ["no_such_field", "warranty.no_such_field"]:
             self._configure(path)
             self.assertFalse(ids("amoladora chica"))
+
+
+@tagged("post_install", "-at_install")
+class TestTemplateDisplayNameSearch(TransactionCase):
+    """The product column of a sale line searches templates by their own name and by
+    their variants. Odoo composes both as one nested statement; we compose them as an
+    OR. Both sides have to keep finding what they found."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.Template = cls.env["product.template"]
+        cls.por_nombre = cls.Template.create({"name": "Mesa ratona de roble"})
+        cls.por_variante = cls.Template.create({"name": "Silla plegable", "default_code": "SIL-998"})
+        cls.ajena = cls.Template.create({"name": "Lámpara de pie"})
+
+    def _buscar(self, termino):
+        return self.Template.name_search(termino, [], "ilike", 100)
+
+    def test_finds_a_template_by_its_own_name(self):
+        encontrados = [res[0] for res in self._buscar("ratona")]
+        self.assertIn(self.por_nombre.id, encontrados)
+        self.assertNotIn(self.ajena.id, encontrados)
+
+    def test_finds_a_template_by_the_code_of_its_variant(self):
+        """The code lives on the variant: this is the side Odoo resolves through the
+        nested subquery, and the one an OR has to keep covering."""
+        encontrados = [res[0] for res in self._buscar("SIL-998")]
+        self.assertIn(self.por_variante.id, encontrados)
+
+    def test_a_term_that_matches_nothing_finds_nothing(self):
+        self.assertFalse(self._buscar("no-existe-este-producto-82159"))
+
+    def test_the_search_is_one_flat_or_not_a_nested_union(self):
+        """What the fix is for: the statement has to stay flat enough for Postgres to
+        estimate it. The nested form is what sent the planner into nested loops."""
+        dominio = self.Template.with_context(search_product_product=True)._search_display_name("ilike", "ratona")
+        sql = str(self.Template._search(dominio).select())
+        self.assertNotIn("UNION ALL", sql.split("product_product")[0], "the template side must not carry Odoo's UNION")

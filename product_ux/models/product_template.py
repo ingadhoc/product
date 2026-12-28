@@ -3,6 +3,7 @@
 # directory
 ##############################################################################
 from odoo import api, fields, models
+from odoo.fields import Domain
 
 
 class ProductTemplate(models.Model):
@@ -49,6 +50,19 @@ class ProductTemplate(models.Model):
             found = self.env["product.pricelist"].name_search(pricelist, operator="=", limit=1)
             return self.env["product.pricelist"].browse(found and found[0][0])
         return super()._get_contextual_pricelist()
+
+    @api.model
+    def _search_display_name(self, operator, value):
+        """Odoo nests the variant search inside the template one, in a single statement
+        Postgres cannot estimate through: where it guesses wrong it falls into nested
+        loops and the search takes seconds. The same two searches, OR'ed, plan right."""
+        if operator in Domain.NEGATIVE_OPERATORS or not self.env.context.get("search_product_product", bool(value)):
+            return super()._search_display_name(operator, value)
+        # the template side alone: the flag keeps Odoo from composing its own UNION
+        plain = super(ProductTemplate, self.with_context(search_product_product=False))._search_display_name(
+            operator, value
+        )
+        return Domain.OR([plain, Domain("product_variant_ids", operator, value)])
 
     @api.model
     def name_search(self, name="", domain=None, operator="ilike", limit=100):
