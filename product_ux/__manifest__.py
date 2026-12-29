@@ -31,6 +31,7 @@
         "product",
     ],
     "data": [
+        "data/ir_exports_data.xml",
         "views/res_config_settings_views.xml",
         "views/product_template_views.xml",
         "views/product_product_views.xml",
@@ -41,6 +42,11 @@
     "demo": [
         "demo/product_pricelist_demo.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "product_ux/static/src/views/export_data_dialog.js",
+        ],
+    },
     "installable": True,
     "auto_install": False,
     "application": False,

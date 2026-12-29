@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-09 16:41+0000\n"
-"PO-Revision-Date: 2026-10-09 16:41+0000\n"
+"POT-Creation-Date: 2026-12-16 13:02+0000\n"
+"PO-Revision-Date: 2026-12-16 13:02+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -93,6 +93,7 @@ msgstr ""
 
 #. module: product_ux
 #: model:ir.model.fields,field_description:product_ux.field_ir_actions_report__display_name
+#: model:ir.model.fields,field_description:product_ux.field_ir_exports__display_name
 #: model:ir.model.fields,field_description:product_ux.field_product_pricelist_item__display_name
 #: model:ir.model.fields,field_description:product_ux.field_product_product__display_name
 #: model:ir.model.fields,field_description:product_ux.field_product_search_mixin__display_name
@@ -100,6 +101,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:product_ux.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:product_ux.field_uom_uom__display_name
 msgid "Display Name"
+msgstr ""
+
+#. module: product_ux
+#: model:ir.model,name:product_ux.model_ir_exports
+msgid "Exports"
 msgstr ""
 
 #. module: product_ux
@@ -140,6 +146,7 @@ msgstr ""
 
 #. module: product_ux
 #: model:ir.model.fields,field_description:product_ux.field_ir_actions_report__id
+#: model:ir.model.fields,field_description:product_ux.field_ir_exports__id
 #: model:ir.model.fields,field_description:product_ux.field_product_pricelist_item__id
 #: model:ir.model.fields,field_description:product_ux.field_product_product__id
 #: model:ir.model.fields,field_description:product_ux.field_product_search_mixin__id
@@ -157,6 +164,11 @@ msgid ""
 msgstr ""
 
 #. module: product_ux
+#: model:ir.model.fields,field_description:product_ux.field_ir_exports__import_compat
+msgid "Import-Compatible Export"
+msgstr ""
+
+#. module: product_ux
 #: model:ir.model.fields,help:product_ux.field_product_product__warranty
 #: model:ir.model.fields,help:product_ux.field_product_template__warranty
 msgid ""
@@ -168,6 +180,14 @@ msgstr ""
 #: model:ir.model.fields,field_description:product_ux.field_res_config_settings__product_code_first_in_dropdown
 #: model_terms:ir.ui.view,arch_db:product_ux.res_config_settings_view_form
 msgid "Internal Reference First"
+msgstr ""
+
+#. module: product_ux
+#: model:ir.model.fields,help:product_ux.field_product_product__pricelist_price
+#: model:ir.model.fields,help:product_ux.field_product_template__pricelist_price
+msgid ""
+"Price of the product with the pricelist in use, for one unit, before any "
+"manual price or discount of an order line."
 msgstr ""
 
 #. module: product_ux
@@ -186,14 +206,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:product_ux.field_product_template__pricelist_price
 #: model_terms:ir.ui.view,arch_db:product_ux.product_template_tree_view
 msgid "Pricelist Price"
-msgstr ""
-
-#. module: product_ux
-#: model:ir.model.fields,help:product_ux.field_product_product__pricelist_price
-#: model:ir.model.fields,help:product_ux.field_product_template__pricelist_price
-msgid ""
-"Price of the product with the pricelist in use, for one unit, before any "
-"manual price or discount of an order line."
 msgstr ""
 
 #. module: product_ux
@@ -300,6 +312,14 @@ msgstr ""
 msgid ""
 "When picking a product, show the internal reference before the name, in "
 "grey, instead of after it. With long names, the reference stays visible."
+msgstr ""
+
+#. module: product_ux
+#: model:ir.model.fields,help:product_ux.field_ir_exports__import_compat
+msgid ""
+"When this template is selected in the export dialog, the option to export "
+"data compatible with import is turned on, so the file can be imported back "
+"to update the same records."
 msgstr ""
 
 #. module: product_ux
