@@ -126,9 +126,18 @@ class TestProductUx(TransactionCase):
         item._onchange_compute_price()
         self.assertAlmostEqual(item.price_round, rounding)
 
+        item.compute_price = "discount"
+        item._onchange_compute_price()
+        item.price_discount = 10.0
+        self.assertEqual(item.price_round, 0.0, "the default rounding does not stay on a discount")
+        self.assertTrue(item.is_plain_discount)
+
+        item.compute_price = "markup"
+        item._onchange_compute_price()
         item.price_round = 1.0
         item.compute_price = "discount"
         item._onchange_compute_price()
+        self.assertEqual(item.price_round, 1.0, "a rounding set by hand is kept")
         item.compute_price = "markup"
         item._onchange_compute_price()
         self.assertEqual(item.price_round, 1.0, "a rounding set by hand is kept")
