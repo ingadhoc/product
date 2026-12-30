@@ -87,6 +87,7 @@ msgid ""
 "#. Incorporates the possibility to search a product by the vendor product code in the product.template and product.product models.\n"
 "#. Add smart button from pricelist to pricelists items, with the number of items, and search and group the items by what they apply on and by product category.\n"
 "#. Surcharge pricelist rules are rounded by default to the \"Product Price\" precision (discount rules are not, so sales keep showing the discount).\n"
+"#. In the pricelist rule form, the help of \"Apply\" explains when sales show the discount in its own column and when it is included in the unit price, and \"Add\" is labelled \"Extra Fee\".\n"
 "#. Add product warranty field that was deprecated by odoo.\n"
 "#. Add new field \"Description\" on product UOMs, shown in their list and form and used when searching them.\n"
 "#. Incorporates the possibility to search the Pricelist Price of products in the tree view.\n"
@@ -209,6 +210,21 @@ msgstr "Campo 2"
 #: model:ir.model.fields,field_description:product_ux.field_res_config_settings__product_search_field_3
 msgid "Field 3"
 msgstr "Campo 3"
+
+#. module: product_ux
+#: model_terms:ir.ui.view,arch_db:product_ux.product_pricelist_item_form_view
+msgid ""
+"How the price is derived from the base price.\n"
+"Discount: a percentage taken off it.\n"
+"Surcharge: a percentage added on top of it.\n"
+"Fixed Price: a set amount, ignoring the base price entirely.\n"
+"The discount is shown separately on the sales order only if the rule is a Discount with no rounding, extra fee or margins, and discounts are enabled in the Sales settings. Otherwise, the discount or surcharge is already included in the unit price and does not appear in the discount column."
+msgstr ""
+"Cómo se calcula el precio a partir del precio base.\n"
+"Descuento: un porcentaje que se resta al precio base.\n"
+"Recargo: un porcentaje que se suma al precio base.\n"
+"Precio fijo: un importe establecido, que no depende del precio base.\n"
+"El descuento se muestra aparte en la orden de venta solo si la regla es de tipo Descuento, no tiene redondeo, tarifa adicional ni márgenes, y los descuentos están activados en los ajustes de Ventas. En los demás casos, el descuento o el recargo ya está incluido en el precio unitario y no aparece en la columna de descuento."
 
 #. module: product_ux
 #: model:ir.model.fields,field_description:product_ux.field_ir_actions_report__id
