@@ -11,6 +11,25 @@
         </field>
     </record>
 
+    <record id="product_pricelist_item_form_view" model="ir.ui.view">
+        <field name="name">product.pricelist.item.form</field>
+        <field name="model">product.pricelist.item</field>
+        <field name="inherit_id" ref="product.product_pricelist_item_form_view"/>
+        <field name="arch" type="xml">
+            <field name="compute_price" position="attributes">
+                <attribute name="help">How the price is derived from the base price.
+Discount: a percentage taken off it.
+Surcharge: a percentage added on top of it.
+Fixed Price: a set amount, ignoring the base price entirely.
+The discount is shown separately on the sales order only if the rule is a Discount with no rounding, extra fee or margins, and discounts are enabled in the Sales settings. Otherwise, the discount or surcharge is already included in the unit price and does not appear in the discount column.</attribute>
+            </field>
+            <!-- Without its own string, the field shows its label: Extra Fee -->
+            <field name="price_surcharge" position="attributes">
+                <attribute name="string"/>
+            </field>
+        </field>
+    </record>
+
     <record id="product_pricelist_item_search_view" model="ir.ui.view">
         <field name="name">product.pricelist.item.search</field>
         <field name="model">product.pricelist.item</field>

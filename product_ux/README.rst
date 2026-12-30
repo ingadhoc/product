@@ -20,6 +20,7 @@ Several Improvements to products:
 #. Incorporates the possibility to search a product by the vendor product code in the product.template and product.product models.
 #. Add smart button from pricelist to pricelists items, with the number of items, and search and group the items by what they apply on and by product category.
 #. Surcharge pricelist rules are rounded by default to the "Product Price" precision (discount rules are not, so sales keep showing the discount).
+#. In the pricelist rule form, the help of "Apply" explains when sales show the discount in its own column and when it is included in the unit price, and "Add" is labelled "Extra Fee".
 #. Add product warranty field that was deprecated by odoo.
 #. Add new field "Description" on product UOMs, shown in their list and form and used when searching them.
 #. Incorporates the possibility to search the Pricelist Price of products in the tree view.
